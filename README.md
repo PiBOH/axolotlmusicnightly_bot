@@ -1,5 +1,7 @@
 # Axolotl Music — nightly bot
 
+[![Post the nightly APKs](https://github.com/PiBOH/axolotlmusicnightly_bot/actions/workflows/nightly-upload.yml/badge.svg)](https://github.com/PiBOH/axolotlmusicnightly_bot/actions/workflows/nightly-upload.yml)
+
 Posts the nightly APKs of [Axolotl Music](https://github.com/PiBOH/axolotl-music)
 to Telegram, the way [axolotlmusic_bot](https://github.com/PiBOH/axolotlmusic_bot)
 posts the releases.
