@@ -1,0 +1,65 @@
+name: Post the nightly APKs
+
+# Posts the current nightly of PiBOH/axolotl-music to the Telegram channel: the
+# two signed APKs and one summary message.
+#
+# It runs every 24 hours, after the `Nightly APK` workflow of the source
+# repository has replaced the `apk-nightly` branch, and on demand from the
+# Actions tab. A night is posted once: the build stamp (commit + build time) is
+# cached, so the daily run after a quiet day posts nothing, and a manual run can
+# force a repost.
+
+on:
+  schedule:
+    # Every 24 hours, 05:30 UTC: the nightly build runs at 04:00 UTC.
+    - cron: '30 5 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Post again even if this build was already posted'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-upload
+  cancel-in-progress: false
+
+jobs:
+  post:
+    name: Post to Telegram
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read the build stamp
+        id: stamp
+        run: echo "stamp=$(python3 bot.py --stamp)" >> "$GITHUB_OUTPUT"
+
+      - name: Was this build posted already?
+        id: posted
+        if: ${{ github.event.inputs.force != 'true' }}
+        uses: actions/cache@v5
+        with:
+          path: .posted
+          key: nightly-${{ steps.stamp.outputs.stamp }}
+          fail-on-cache-miss: false
+
+      - name: Post the nightly APKs
+        if: steps.posted.outputs.cache-hit != 'true'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_THREAD_ID: ${{ secrets.TELEGRAM_THREAD_ID }}
+          SOURCE_REPO: PiBOH/axolotl-music
+          NIGHTLY_BRANCH: apk-nightly
+        run: python3 bot.py
+
+      - name: Remember the stamp
+        if: steps.posted.outputs.cache-hit != 'true' && success()
+        run: |
+          mkdir -p .posted
+          echo "${{ steps.stamp.outputs.stamp }}" > .posted/stamp
